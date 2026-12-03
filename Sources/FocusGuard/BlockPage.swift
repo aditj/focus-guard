@@ -193,6 +193,12 @@ enum BlockPage {
           w.classList.remove('hidden');
           document.getElementById('wrongHint').classList.remove('hidden');
           w.href = 'focusguard://wrong?url=' + encodeURIComponent(p.get('url') || '') + '&title=' + encodeURIComponent(p.get('title') || '');
+          w.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            w.textContent = 'Opening it…';
+            const h = location.hash.replace(/&act=wrong/g, '');
+            location.hash = (h.length > 1 ? h : '#') + '&act=wrong';
+          });
         }
       }
     </script></body></html>

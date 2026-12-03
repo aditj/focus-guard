@@ -244,6 +244,30 @@ final class AppState: ObservableObject {
     var workPasses: [String: Date] = [:]
     static let workPassMinutes = 60
 
+    /// The block page's "This is wrong — it's for work": remember the page, let the site through, go back to it.
+    func allowForWork(url: String, title: String, browser: Browser? = nil) {
+        markWrong(url: url, title: title, shouldBlock: false)
+        if let host = Domain.normalize(url) {
+            workPasses[host] = Date().addingTimeInterval(Double(Self.workPassMinutes) * 60)
+        }
+        (browser ?? lastBrowser)?.redirectActiveTab(to: url)
+    }
+
+    /// The last page sent to the block page, in case the block page loses its address details.
+    var lastBlockedPage: (url: String, title: String)?
+
+    /// Clicking the button adds `act=wrong` to the block page's address. The app reads that address every
+    /// second anyway, so this works even when the browser won't hand a focusguard:// link to the app.
+    func blockPageAction(_ tabURL: String, browser: Browser?) {
+        guard let hash = tabURL.split(separator: "#", maxSplits: 1).dropFirst().first else { return }
+        var q: [String: String] = [:]
+        for item in URLComponents(string: "x:?" + hash)?.queryItems ?? [] { q[item.name] = item.value ?? "" }
+        guard q["act"] == "wrong" else { return }
+        let page = q["url"].flatMap { $0.isEmpty ? nil : $0 } ?? lastBlockedPage?.url
+        guard let page else { return }
+        allowForWork(url: page, title: q["title"] ?? lastBlockedPage?.title ?? "", browser: browser)
+    }
+
     func markWrong(url: String, title: String, shouldBlock: Bool) {
         guard let host = Domain.normalize(url) else { return }
         if shouldBlock { workPasses[host] = nil }
@@ -406,13 +430,7 @@ final class AppState: ObservableObject {
         case "unlock":
             if let site = q["site"], settings.strict.contains(site) { UnlockWindow.show(site: site) }
         case "wrong":
-            if let page = q["url"], !page.isEmpty {
-                markWrong(url: page, title: q["title"] ?? "", shouldBlock: false)
-                if let host = Domain.normalize(page) {
-                    workPasses[host] = Date().addingTimeInterval(Double(Self.workPassMinutes) * 60)
-                }
-                lastBrowser?.redirectActiveTab(to: page)
-            }
+            if let page = q["url"], !page.isEmpty { allowForWork(url: page, title: q["title"] ?? "") }
         case "feel":
             if let e = q["e"].flatMap(Emotion.init(rawValue:)) {
                 logFeeling(e, site: q["site"] ?? "", url: q["url"] ?? "", context: q["ctx"] ?? "block", outcome: "blocked")
@@ -484,6 +502,7 @@ final class AppState: ObservableObject {
             tab = t
         }
 
+        if let tab, BlockPage.isBlockPage(tab.url) { blockPageAction(tab.url, browser: browser) }
         if let tab, settings.urgeRecorder {
             if BlockPage.isBlockPage(tab.url) {
                 recorder.sample(app: app, title: "Blocked", host: "focus-guard-block-page", at: date)
@@ -534,6 +553,7 @@ final class AppState: ObservableObject {
                 info.evidence = u.evidence
                 info.plan = settings.plans[u.situation.rawValue] ?? ""
             }
+            if info.canCorrect { lastBlockedPage = (tab.url, tab.title) }
             browser.redirectActiveTab(to: BlockPage.url(info))
             settings.blockedToday += 1
             flash()

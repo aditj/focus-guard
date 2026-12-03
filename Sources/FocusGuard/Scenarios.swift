@@ -53,7 +53,9 @@ enum Scenarios {
         check("corrected page is now allowed", "https://www.espn.com/nba/story/_/id/1/ai-analytics", title: "How NBA teams use AI analytics", expect: .focus, source: .correction)
 
         let correctionsBefore = s.settings.corrections
-        s.handle(url: URL(string: "focusguard://wrong?url=https%3A%2F%2Fwww.amazon.in%2FFilament%2Fdp%2FB0B1LX44DL&title=Filament")!)
+        let clicked = BlockPage.url(BlockPage.Info(host: "amazon.in", url: "https://www.amazon.in/Filament/dp/B0B1LX44DL",
+                                                   title: "Filament", reason: "Shopping", canCorrect: true)) + "&act=wrong"
+        s.blockPageAction(clicked, browser: nil)   // nil: never touch a real browser in tests
         check("block page button: another product on the same site is allowed", "https://www.amazon.in/Other-Filament/dp/B0G5GNKTY4",
               title: "Other filament", expect: .focus, source: .correction)
         check("…and its subdomains", "https://smile.amazon.in/gp/cart", expect: .focus, source: .correction)
