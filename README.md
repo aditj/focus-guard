@@ -45,6 +45,30 @@ Apple's model can't be fine-tuned on macOS 27, so Focus Guard trains a small mod
 
 Every correction you make is appended to `~/Library/Application Support/FocusGuard/corrections.jsonl`, in the same format as the test files. Re-run the eval with that file after changing prompts or rules, so improvements can be measured rather than guessed.
 
+## Requirements
+
+**Mac app**
+- macOS 26 or later (the urge recorder and personal model were built and tested on macOS 27)
+- A Mac with Apple Intelligence, turned on in System Settings â†’ Apple Intelligence & Siri. Smart blocking and the urge read use Apple's on-device model. Without it, hard blocks, your lists, built-in rules and the personal model still work, and pages the model would judge are allowed.
+- Swift 6 and the Command Line Tools (`xcode-select --install`). The full Xcode app isn't needed.
+- Safari, Chrome, Arc, Brave, Edge or another Chromium browser. Firefox can't report its current tab, so it's covered only by "Block at network level".
+
+**Android app** (in [`android/`](android/README.md))
+- Android 8.0 or later. Smart blocking needs Gemini Nano: Pixel 9 and 10 series, and recent flagship Galaxy phones.
+- To build: JDK 17 and the Android SDK (platform 36).
+
+## Install
+
+```bash
+git clone https://github.com/aditj/focus-guard.git
+cd focus-guard
+./build.sh
+cp -R "dist/Focus Guard.app" /Applications/
+open "/Applications/Focus Guard.app"
+```
+
+The app is signed ad hoc on your own Mac, so Gatekeeper doesn't block it. If you rebuild, macOS may ask again for the Automation and Accessibility permissions.
+
 ## Build & run
 
 ```bash
@@ -63,3 +87,7 @@ The first time a browser is in front, allow Focus Guard under System Settings â†
 - Firefox can't be read over AppleScript. Turn on network-level blocking to cover it, which applies to listed sites only.
 - "Opened from another app" works by spotting a browser that comes to the front from another app and lands on a new site within 10 s. It's a heuristic, not proof of where the link came from.
 - Each ad hoc rebuild may make macOS ask for Automation permission again.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
