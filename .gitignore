@@ -1,0 +1,15 @@
+.build/
+dist/
+.DS_Store
+*.xcodeproj/xcuserdata/
+.swiftpm/
+# Android
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/.idea/
+*.apk
+*.keystore
+*.jks

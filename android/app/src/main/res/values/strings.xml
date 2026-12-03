@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">Focus Guard reads the address bar of Chrome, Brave, Edge, Samsung Internet and Firefox, and notices when the X or Instagram app is open, so it can block distracting pages. Pages are judged on this phone; nothing is sent anywhere.</string>
+</resources>
