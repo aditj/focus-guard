@@ -238,8 +238,15 @@ final class AppState: ObservableObject {
 
     // MARK: - Corrections ("this was wrong")
 
+    /// Sites you said are for work, from the block page's "This is wrong" button. Each page has its own
+    /// address (every Amazon product, every LinkedIn profile), so a page-only correction got you blocked
+    /// again on the very next click. The pass covers the whole site for an hour.
+    var workPasses: [String: Date] = [:]
+    static let workPassMinutes = 60
+
     func markWrong(url: String, title: String, shouldBlock: Bool) {
         guard let host = Domain.normalize(url) else { return }
+        if shouldBlock { workPasses[host] = nil }
         let key = PageInput(host: host, url: url, title: "").shortURL
         settings.corrections.removeAll { PageInput(host: host, url: $0.url, title: "").shortURL == key }
         settings.corrections.append(Correction(url: url, title: title, distracting: shouldBlock))
@@ -401,6 +408,9 @@ final class AppState: ObservableObject {
         case "wrong":
             if let page = q["url"], !page.isEmpty {
                 markWrong(url: page, title: q["title"] ?? "", shouldBlock: false)
+                if let host = Domain.normalize(page) {
+                    workPasses[host] = Date().addingTimeInterval(Double(Self.workPassMinutes) * 60)
+                }
                 lastBrowser?.redirectActiveTab(to: page)
             }
         case "feel":
@@ -563,6 +573,10 @@ final class AppState: ObservableObject {
         if let c = settings.corrections.last(where: { PageInput(host: p.host, url: $0.url, title: "").shortURL == key }) {
             return Decision(verdict: c.distracting ? .distracting : .focus, source: .correction,
                             reason: "You marked this page as \(c.distracting ? "distracting" : "fine")")
+        }
+        if let until = workPasses.first(where: { Domain.matches(p.host, $0.key) })?.value, until > Date() {
+            return Decision(verdict: .focus, source: .correction,
+                            reason: "You said this site is for work. Allowed for \(Self.remaining(until: until))")
         }
         if passCovers(p) {
             return Decision(verdict: .focus, source: .linkPass, reason: "Link pass: opened from another app")

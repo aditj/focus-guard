@@ -52,6 +52,17 @@ enum Scenarios {
         s.markWrong(url: "https://www.espn.com/nba/story/_/id/1/ai-analytics", title: "How NBA teams use AI analytics", shouldBlock: false)
         check("corrected page is now allowed", "https://www.espn.com/nba/story/_/id/1/ai-analytics", title: "How NBA teams use AI analytics", expect: .focus, source: .correction)
 
+        let correctionsBefore = s.settings.corrections
+        s.handle(url: URL(string: "focusguard://wrong?url=https%3A%2F%2Fwww.amazon.in%2FFilament%2Fdp%2FB0B1LX44DL&title=Filament")!)
+        check("block page button: another product on the same site is allowed", "https://www.amazon.in/Other-Filament/dp/B0G5GNKTY4",
+              title: "Other filament", expect: .focus, source: .correction)
+        check("…and its subdomains", "https://smile.amazon.in/gp/cart", expect: .focus, source: .correction)
+        s.workPasses["amazon.in"] = Date().addingTimeInterval(-1)
+        let expired = s.decide(PageInput(host: "www.amazon.in", url: "https://www.amazon.in/Third/dp/B0X", title: ""), arrivedFrom: nil)
+        print("\(expired.source != .correction ? "✓" : "✗") pass expires after the hour → \(expired.source.label)")
+        if expired.source == .correction { fails += 1 }
+        s.workPasses = [:]; s.settings.corrections = correctionsBefore
+
         print("— Blocked sites you add")
         s.addBlocked("news.google.com")
         check("Google News home", "https://news.google.com/home?hl=en-IN&gl=IN&ceid=IN:en", expect: .distracting, source: .yourList)

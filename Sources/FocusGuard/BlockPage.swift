@@ -50,6 +50,7 @@ enum BlockPage {
       :root { --bg:#f6f5f2; --fg:#1d1d1f; --mute:#6e6e73; --card:#fff; --accent:#5b5bd6; --line:rgba(0,0,0,.08); }
       @media (prefers-color-scheme: dark) { :root { --bg:#141416; --fg:#f5f5f7; --mute:#98989d; --card:#1f1f23; --accent:#8b8bff; --line:rgba(255,255,255,.1); } }
       * { box-sizing: border-box; }
+      .hint { font-size:12px; color:var(--mute); margin:8px 0 0; }
       body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--fg);
              font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
       .card { background:var(--card); padding:44px 52px; border-radius:24px; max-width:540px; text-align:center;
@@ -129,6 +130,7 @@ enum BlockPage {
       <div id="smartBox" class="hidden">
         <p class="prompt" id="quote"></p>
         <a class="btn hidden" id="wrong" href="#">This is wrong — it's for work</a>
+        <p class="hint hidden" id="wrongHint">Lets you use this site for the next hour and teaches the model.</p>
       </div>
     </div>
     <script>
@@ -189,6 +191,7 @@ enum BlockPage {
         if (p.get('correct')) {
           const w = document.getElementById('wrong');
           w.classList.remove('hidden');
+          document.getElementById('wrongHint').classList.remove('hidden');
           w.href = 'focusguard://wrong?url=' + encodeURIComponent(p.get('url') || '') + '&title=' + encodeURIComponent(p.get('title') || '');
         }
       }
